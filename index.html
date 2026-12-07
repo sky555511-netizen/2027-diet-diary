@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>2027 식단 일기장</title>
+<style>
+/* VOICE: 다정한 다이어리, 스트레스 없는 기록
+   IDEA: 매일 펼치는 한 장짜리 일기장 페이지 + 스티커
+   PICTURE: 오늘 페이지 자체(목표 카드, 체크 칩, 스티커)가 그림
+   COLOUR and TYPE: 따뜻한 흰 바탕, 토마토 레드, 스티커 노랑 / Pretendard 하나
+   LAYOUT: 한 열, 위에 탭, 섹션은 카드로 */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#1a1614);--ink:light-dark(#26201c,#f3ece6);--mute:light-dark(#7a6f67,#a89d94);--card:light-dark(#ffffff,#25201d);--line:light-dark(#efe3d9,#3a322d);--red:light-dark(#e0503a,#ff7a62);--redsoft:light-dark(#fde8e2,#3d2621);--yel:#f6c443;--yelsoft:light-dark(#fff3cf,#3a3220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button,.chip,.stk,.tk,.tabs button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px max(4vw,14px) 0;border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;font-weight:700}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:10px}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;color:var(--mute);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+main{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:10px}
+.small{font-size:13px;color:var(--mute)}
+.goal{background:var(--red);color:#fff;border:0}
+.goal .why{font-size:24px;font-weight:700;line-height:1.3;margin:6px 0 10px}
+.goal .small{color:#ffe4dd}
+.wish{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;margin:3px 4px 0 0;font-size:14px}
+.msg{background:var(--yelsoft);border:0}
+.msg p{font-size:19px;font-weight:600;margin:6px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.lbl{font-weight:600;margin:14px 0 8px}
+.daynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.daynav button,.btn{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.btn.r{background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+input[type=text],input[type=number],input[type=date],textarea,select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.meal{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.stickers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stk{border:2px dashed var(--line);background:none;border-radius:16px;padding:14px;min-height:88px;cursor:pointer;text-align:center}
+.stk b{display:block;font-size:30px;line-height:1.1;filter:grayscale(1);opacity:.35;transition:transform .2s}
+.stk[aria-pressed=true]{border-style:solid;border-color:var(--yel);background:var(--yelsoft)}
+.stk[aria-pressed=true] b{filter:none;opacity:1;transform:rotate(-8deg) scale(1.12)}
+.yt a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.yt a span:last-child{color:var(--red);white-space:nowrap;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+th{background:var(--redsoft);font-weight:600}
+tr.wk td{background:var(--yelsoft);white-space:normal;max-width:none}
+tr.today td{background:var(--redsoft)}
+.dl{display:flex;align-items:baseline;gap:4px;color:var(--ink);text-decoration:none;min-width:3.6em}
+.dl b{font-size:15px}.dl span{font-size:12px;color:var(--mute)}
+.dl.sat span{color:#3b6fd6}.dl.sun b,.dl.sun span{color:var(--red)}
+tr.today .dl b{color:var(--red)}
+td.tg{padding:3px;text-align:center}
+.tk{width:36px;height:36px;border:1.5px dashed var(--line);border-radius:10px;background:none;cursor:pointer;font-size:18px;line-height:1}
+.tk.on{border:1.5px solid var(--yel);background:var(--yelsoft)}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--red)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big div{background:var(--bg);border-radius:14px;padding:12px;text-align:center}
+.big b{display:block;font-size:clamp(24px,7vw,32px)}
+.menu{padding:12px 0;border-bottom:1px solid var(--line)}
+.menu .tag{display:inline-block;font-size:12px;background:var(--redsoft);border-radius:99px;padding:2px 8px;margin-right:4px}
+.ai{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin-top:10px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;pointer-events:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex;pointer-events:auto}
+.sheet>div{background:var(--card);width:100%;max-width:720px;height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.log{flex:1;overflow-y:auto;padding:14px 16px}
+.b{max-width:85%;padding:10px 14px;border-radius:16px;margin:6px 0;white-space:pre-wrap}
+.b.me{margin-left:auto;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.b.ai2{background:var(--bg);border-bottom-left-radius:4px}
+.send button{flex:none;white-space:nowrap}
+.send{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hide{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+</style>
+<header class="top">
+  <h1 id="ttl">2027 식단 일기장</h1>
+  <nav class="tabs" role="tablist">
+    <button data-t="today" aria-selected="true">오늘</button>
+    <button data-t="eat" aria-selected="false">뭐먹지</button>
+    <button data-t="month" aria-selected="false">한 달 기록</button>
+    <button data-t="stats" aria-selected="false">통계</button>
+    <button data-t="set" aria-selected="false">내 설정</button>
+  </nav>
+</header>
+<main>
+
+<section id="v-today">
+  <div class="card hide" id="onb">
+    <h2>처음이시군요! 목표부터 적어볼까요?</h2>
+    <p class="small">목표는 매일 '오늘' 화면 맨 위에 보여요. 나중에 '내 설정'에서 언제든 바꿀 수 있어요.</p>
+    <button class="btn r" data-go="set">목표 적으러 가기</button>
+  </div>
+  <div class="card goal" id="goalCard">
+    <div class="small" id="gMeta">나의 목표</div>
+    <div class="why" id="gWhy"></div>
+    <div id="gWish"></div>
+  </div>
+  <p class="small saved" style="margin:0 0 8px;text-align:center">입력하면 바로 자동 저장돼요</p>
+  <div class="daynav">
+    <button id="prev" aria-label="이전 날">‹</button>
+    <strong id="dlabel"></strong>
+    <button id="next" aria-label="다음 날">›</button>
+  </div>
+  <div class="card msg">
+    <div class="small">☀️ 오늘의 메시지</div>
+    <p id="mtext"></p>
+    <p class="small hide" id="mtip" style="margin:10px 0 0;font-size:14px;font-weight:400;color:var(--ink)"></p>
+  </div>
+  <div class="card" id="morning">
+    <h2>아침 체크</h2>
+    <div class="lbl">모닝컨디션</div>
+    <div class="chips" data-k="cond"></div>
+    <div class="lbl">식욕</div>
+    <div class="chips" data-k="app"></div>
+  </div>
+  <div class="card">
+    <h2>오늘의 운동 <span class="small">30분 이내, 땀 날 만큼</span></h2>
+    <p class="small" id="ytHint"></p>
+    <div class="yt" id="yt"></div>
+  </div>
+  <div class="card">
+    <h2>식사 기록</h2>
+    <div id="meals"></div>
+    <div class="meal"><span>시간외에 먹음</span><input type="text" id="extra" placeholder="정해둔 시간 밖에 먹은 것"></div>
+    <div class="stickers" style="margin-top:12px">
+      <button class="stk" id="water" aria-pressed="false"><b>💧</b>물 충분히 마셨어요</button>
+      <button class="stk" id="ex" aria-pressed="false"><b>👍</b>오늘 운동 했어요</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🌙 자기 전 체크</h2>
+    <p class="small">대화만 하면 아래 저녁 돌아보기·기분·내일 계획이 자동으로 채워져요.</p>
+    <div class="row"><button class="btn r" id="nightChat">저녁 이야기하기</button></div>
+    <div class="lbl">저녁 돌아보기</div>
+    <textarea id="review" placeholder="뭘 먹었고, 왜 골랐고, 먹고 나서 어땠는지"></textarea>
+    <div class="lbl">기분</div>
+    <div class="chips" data-k="mood"></div>
+    <div class="lbl">내일 계획</div>
+    <textarea id="plan" placeholder="내일 지킬 것 1~3가지"></textarea>
+    <div class="row"><button class="btn p" id="dSave" style="flex:1">오늘 기록 저장하기</button></div>
+    <div id="wbox" class="hide"><div class="lbl">체중 (첫째·마지막 주)</div><input type="number" step="0.1" id="weight" placeholder="kg"></div>
+  </div>
+</section>
+
+<section id="v-eat" class="hide">
+  <div class="card">
+    <h2>뭐먹지?</h2>
+    <p class="small" id="eatMode"></p>
+    <div class="row"><button class="btn r" id="eatChat">AI랑 같이 고르기</button></div>
+  </div>
+  <div class="card">
+    <h2>메뉴 검색</h2>
+    <input type="text" id="q" placeholder="예: 편의점, 면, 카페, 든든">
+    <div class="chips" id="cats" style="margin-top:10px"></div>
+    <div id="mlist"></div>
+  </div>
+  <div class="card">
+    <h2>고른 메뉴 기록</h2>
+    <p class="small">무엇 때문에 고민했는지, 먹고 나서 어땠는지 남기면 다음 추천이 더 정확해져요.</p>
+    <input type="text" id="pkMenu" placeholder="고른 메뉴">
+    <div class="lbl">고민한 이유</div>
+    <div class="chips" data-k="why"></div>
+    <div class="lbl">먹고 나서</div>
+    <div class="chips" data-k="feel"></div>
+    <div class="row"><button class="btn p" id="pkSave">기록하기</button></div>
+    <div id="pkList" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section id="v-month" class="hide">
+  <div class="daynav"><button id="mprev" aria-label="이전 달">‹</button><strong id="mlabel"></strong><button id="mnext" aria-label="다음 달">›</button></div>
+  <div class="card" style="padding:10px"><div class="scroll"><table id="mt"></table></div></div>
+  <p class="small">노란 줄은 주간 정리예요. 날짜를 누르면 그날 기록으로 이동해요.</p>
+</section>
+
+<section id="v-stats" class="hide">
+  <div class="card">
+    <h2 id="stTitle"></h2>
+    <div class="big" id="stBig"></div>
+  </div>
+  <div class="card"><h2>모닝컨디션</h2><div id="stCond"></div></div>
+  <div class="card"><h2>식욕</h2><div id="stApp"></div></div>
+  <div class="card"><h2>뭐먹지 고민 이유</h2><div id="stWhy"></div></div>
+  <div class="card">
+    <h2>AI 피드백</h2>
+    <p class="small">이번 달 기록을 바탕으로 경향, 자주 먹은 음식, 습관을 짚고 다음에 바꿔볼 것을 제안해요.</p>
+    <div class="row"><button class="btn r" id="fbWeek">이번 주 피드백</button><button class="btn" id="fbMonth">이번 달 피드백</button></div>
+    <div class="ai hide" id="fbOut"></div>
+  </div>
+</section>
+
+<section id="v-set" class="hide">
+  <div class="card">
+    <h2>나의 목표</h2>
+    <div class="lbl">내가 왜 빼는지 한 문장</div>
+    <input type="text" id="sWhy" placeholder="예: 여름에 민소매를 편하게 입고 싶어서">
+    <div class="lbl">이루면 하고 싶은 것 (한 줄에 하나)</div>
+    <textarea id="sWish" placeholder="바디프로필 찍기&#10;원피스 사기"></textarea>
+    <div class="lbl">목표 체중 / 목표 날짜</div>
+    <div class="row" style="margin:0"><input type="number" step="0.1" id="sGoalW" placeholder="kg" style="flex:1"><input type="date" id="sGoalD" style="flex:1"></div>
+  </div>
+  <div class="card">
+    <h2>내 몸 기록</h2>
+    <div class="lbl">키 / 현재 몸무게</div>
+    <div class="row" style="margin:0"><input type="number" step="0.1" id="sHeight" placeholder="키 (cm)" style="flex:1"><input type="number" step="0.1" id="sCurW" placeholder="현재 몸무게 (kg)" style="flex:1"></div>
+    <div class="lbl">최근 2년 몸무게 변동</div>
+    <p class="small" style="margin:0 0 8px">건강검진 결과, 인바디 기록, 휴대폰 건강 앱, 사진 날짜를 보면 예전 몸무게를 찾기 쉬워요. 기억나는 달만 적어도 충분해요.</p>
+    <div class="row" style="margin:0"><input type="month" id="wM" style="flex:1 1 100%"><input type="number" step="0.1" id="wKg" placeholder="kg" style="flex:1"><button class="btn p" id="wAdd">추가</button></div>
+    <div id="wSum" class="small" style="margin-top:12px"></div>
+    <div class="fig hide" id="wFig" style="min-height:140px;margin-top:8px"><svg id="wSvg" aria-label="최근 2년 몸무게 변화"></svg></div>
+    <div id="wList" style="margin-top:8px"></div>
+    <div class="ai hide" id="wPat"></div>
+  </div>
+  <div class="card">
+    <h2>아침 메시지 톤</h2>
+    <div class="chips" data-k="tone"></div>
+  </div>
+  <div class="card">
+    <h2>식사 칸 이름</h2>
+    <p class="small">쉼표로 나눠 적어요. 예: 아침, 점심, 저녁, 간식 / 1끼, 2끼, 3끼</p>
+    <input type="text" id="sSlots">
+  </div>
+  <div class="card">
+    <h2>음식 선호도</h2>
+    <p class="small">'뭐먹지'에서 AI와 대화하면 자동으로 채워져요. 직접 고쳐도 돼요.</p>
+    <textarea id="sPref" placeholder="예: 면이 제일 참기 힘듦, 오후 4시에 단 게 당김, 오이 싫어함"></textarea>
+  </div>
+  <p class="small saved" style="margin:0 0 8px">적는 대로 바로 자동 저장돼요</p>
+  <div class="row"><button class="btn p" id="sSave">저장</button><button class="btn" id="sExport">기록 복사하기</button></div>
+  <p class="small" id="sync" style="margin-top:14px"></p>
+</section>
+</main>
+
+<div class="sheet" id="sheet"><div>
+  <div class="sh"><strong id="chTitle"></strong><button class="btn" id="chClose">닫기</button></div>
+  <div class="log" id="chLog"></div>
+  <div class="row hide" id="chActs" style="padding:0 16px"></div>
+  <form class="send" id="chForm"><input type="text" id="chIn" placeholder="메시지 입력" autocomplete="off"><button class="btn r">보내기</button></form>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script id="menus" type="application/json">[{"n": "삶은계란 2개 + 바나나", "c": "편의점", "a": "배고파지면 맛있을 것 같다", "f": "가벼움", "p": "1분", "t": "단백질+당으로 오전 허기를 막아요"}, {"n": "닭가슴살 소시지 + 컵샐러드", "c": "편의점", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "적당", "p": "1분", "t": "드레싱은 반만 뿌려요"}, {"n": "고구마 + 무가당 두유", "c": "편의점", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "1분", "t": "달달한 게 당길 때 대체로 좋아요"}, {"n": "반숙란 + 그릭요거트", "c": "편의점", "a": "잠잠하다", "f": "가벼움", "p": "1분", "t": "아침을 거르기 싫은 날"}, {"n": "참치김밥 한 줄", "c": "편의점", "a": "미쳤다", "f": "든든", "p": "1분", "t": "라면 대신 김밥 한 줄로 멈추기"}, {"n": "두부바 + 방울토마토", "c": "편의점", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "1분", "t": "씹는 맛으로 입 심심함 달래기"}, {"n": "닭가슴살 도시락", "c": "편의점", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "3분", "t": "소스는 따로, 조금만"}, {"n": "프로틴 음료 + 견과 한 줌", "c": "편의점", "a": "잠잠하다", "f": "가벼움", "p": "1분", "t": "운동 후나 바쁜 날"}, {"n": "컵누들 + 삶은계란", "c": "편의점", "a": "미쳤다", "f": "적당", "p": "3분", "t": "면이 당길 때 양이 작은 쪽으로"}, {"n": "오이·당근 스틱 + 치즈", "c": "편의점", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "1분", "t": "바삭한 게 당길 때"}, {"n": "포케(밥 반)", "c": "배달·외식", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "주문", "t": "밥 반, 단백질 추가"}, {"n": "샤브샤브", "c": "배달·외식", "a": "미쳤다", "f": "든든", "p": "외식", "t": "채소·고기 먼저, 죽은 패스"}, {"n": "쌀국수", "c": "배달·외식", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "주문", "t": "면 2/3에서 멈춰보기"}, {"n": "순두부찌개 + 밥 반", "c": "배달·외식", "a": "미쳤다", "f": "든든", "p": "외식", "t": "국물보다 건더기 위주"}, {"n": "연어·닭 샐러드", "c": "배달·외식", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "적당", "p": "주문", "t": "토핑에 단백질 있는 걸로"}, {"n": "서브웨이 샐러드/샌드위치", "c": "배달·외식", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "주문", "t": "빵은 위트, 소스는 하나만"}, {"n": "보쌈(고기+쌈 위주)", "c": "배달·외식", "a": "미쳤다", "f": "든든", "p": "주문", "t": "막국수는 다른 사람과 나눠요"}, {"n": "회덮밥", "c": "배달·외식", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "외식", "t": "초장은 조금, 밥은 반"}, {"n": "닭가슴살 덮밥", "c": "배달·외식", "a": "잠잠하다", "f": "적당", "p": "주문", "t": "소스 따로 요청"}, {"n": "김밥 + 어묵국", "c": "배달·외식", "a": "미쳤다", "f": "적당", "p": "외식", "t": "떡볶이 생각날 때 대체로"}, {"n": "떡볶이 (반 인분+계란)", "c": "배달·외식", "a": "미쳤다", "f": "적당", "p": "주문", "t": "참지 말고 양을 정해서 먹기"}, {"n": "마라탕(면 적게, 채소 많이)", "c": "배달·외식", "a": "미쳤다", "f": "든든", "p": "외식", "t": "당면·떡 대신 버섯·두부"}, {"n": "계란 3알 스크램블 + 토스트 1장", "c": "집밥", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "10분", "t": "아침 한 끼로 든든"}, {"n": "두부부침 + 김치 + 밥 반", "c": "집밥", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "15분", "t": "한식이 당길 때"}, {"n": "닭가슴살 양배추 볶음", "c": "집밥", "a": "미쳤다", "f": "든든", "p": "15분", "t": "양배추로 양을 늘려요"}, {"n": "오트밀 + 바나나 + 시나몬", "c": "집밥", "a": "잠잠하다", "f": "가벼움", "p": "5분", "t": "단 게 당기는 아침"}, {"n": "계란 채소 오믈렛", "c": "집밥", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "10분", "t": "냉장고 채소 털기"}, {"n": "현미밥 + 된장국 + 나물", "c": "집밥", "a": "배고파지면 맛있을 것 같다", "f": "든든", "p": "15분", "t": "천천히 먹기 좋은 구성"}, {"n": "참치 비빔밥(밥 반)", "c": "집밥", "a": "미쳤다", "f": "든든", "p": "10분", "t": "고추장 대신 간장 조금"}, {"n": "두부면 파스타", "c": "집밥", "a": "미쳤다", "f": "적당", "p": "15분", "t": "면 당길 때 대체"}, {"n": "양배추 쌈 + 닭가슴살", "c": "집밥", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "10분", "t": "씹는 양이 많아 포만감"}, {"n": "그릭요거트 볼(베리+견과)", "c": "집밥", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "3분", "t": "디저트 대신"}, {"n": "아이스 아메리카노", "c": "카페", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "카페", "t": "일단 음료만 먼저 마시고 10분 기다려보기"}, {"n": "라떼(저지방/두유)", "c": "카페", "a": "잠잠하다", "f": "가벼움", "p": "카페", "t": "시럽 없이"}, {"n": "그릭요거트 컵", "c": "카페", "a": "배고파지면 맛있을 것 같다", "f": "가벼움", "p": "카페", "t": "케이크 대신 고르기 좋은 메뉴"}, {"n": "에그 샌드위치 반쪽", "c": "카페", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "카페", "t": "반은 포장해서 다음 끼니로"}, {"n": "디카페인 티 + 견과", "c": "카페", "a": "그냥 뭐 먹고싶긴한데 안먹어도 된다", "f": "가벼움", "p": "카페", "t": "‘더 먹을까’ 고민될 때 첫 선택"}, {"n": "케이크 한 조각 (나눠먹기)", "c": "카페", "a": "미쳤다", "f": "적당", "p": "카페", "t": "먹기로 했으면 즐기고 기록하기"}, {"n": "스콘 반 개 + 아메리카노", "c": "카페", "a": "미쳤다", "f": "적당", "p": "카페", "t": "혼자면 반만 먹고 포장"}, {"n": "프로틴 쉐이크(카페)", "c": "카페", "a": "배고파지면 맛있을 것 같다", "f": "적당", "p": "카페", "t": "운동 후 카페 들렀을 때"}]</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MENUS=JSON.parse($('#menus').textContent);
+const OPT={
+ cond:['무거움','적당','가벼움'],
+ app:['미쳤다','잠잠하다','그냥 뭐 먹고싶긴한데 안먹어도 된다','배고파지면 맛있을 것 같다'],
+ mood:['좋음','그저그럼','후회'],
+ why:['배고픔','입이 심심','스트레스','카페에서 추가할까','메뉴가 안 떠오름','약속·외식'],
+ feel:['만족','그저그럼','후회'],
+ tone:['다정한 친구','단호한 코치','담백한 한마디']
+};
+const MSG={
+ '다정한 친구':['오늘도 완벽 말고 ‘적당히 잘’만 하자.','어제 좀 먹었어도 괜찮아. 오늘 첫 끼부터 다시야.','몸이 무거운 날은 걷기만 해도 충분해.','물 한 잔 먼저 마시고 하루 시작하자.','오늘 하루 한 끼만 잘 챙겨도 성공이야.','체중은 오르락내리락해. 방향만 맞으면 돼.','너의 ‘왜’를 한 번 떠올려 봐. 그거면 오늘 충분해.','카페에서 고민되면 일단 음료만 먼저. 10분 뒤에 다시 생각하자.','배부름 80%에서 멈춰보기, 오늘의 미션!','너는 이미 시작했어. 그게 제일 어려운 거였어.'],
+ '단호한 코치':['목표 기억해. 오늘 한 끼만 제대로 지킨다.','어제는 끝났다. 오늘 첫 끼부터 다시 시작.','배고픔인지 심심함인지 먼저 구분해.','무거워도 20분은 움직인다. 협상 없음.','기록 안 하면 개선도 없다. 오늘 전부 적어.','시간 외 간식, 오늘은 한 번도 없이 가보자.','먹기로 했으면 정해진 양만. 추가는 없다.','한 번 무너져도 두 번 연속은 안 된다.','배달앱 열기 전에 뭐먹지부터 확인.','지금 지키는 하루가 다음 달 몸을 만든다.'],
+ '담백한 한마디':['오늘도 기록부터.','한 끼씩.','물 먼저.','컨디션대로 움직이기.','천천히 먹기.','배부르기 전에 멈추기.','30분, 땀 한 번.','어제는 어제.','나의 ‘왜’ 다시 보기.','오늘이 다음 달을 만든다.']
+};
+const YT={
+ '무거움':[['아침 스트레칭 15분','15분'],['저강도 걷기 운동 20분 실내','20분'],['층간소음 없는 홈트 20분','20분']],
+ '적당':[['전신 유산소 20분 홈트','20분'],['땀나는 댄스 다이어트 25분','25분'],['실내 걷기 운동 30분','30분']],
+ '가벼움':[['타바타 25분 전신','25분'],['칼로리 태우는 유산소 30분','30분'],['줌바 댄스 30분','30분']]
+};
+const YTA={'미쳤다':'식욕이 폭발하는 날은 먹기 전에 땀부터 빼면 진정돼요.','잠잠하다':'식욕이 잠잠한 날, 운동하기 딱 좋아요.'};
+
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const ym=s=>s.slice(0,7);
+const WD='일월화수목금토';
+
+let S={settings:{why:'',wishes:[],goalW:'',goalD:'',tone:'다정한 친구',slots:['아침','점심','저녁','간식'],pref:''},months:{},picks:[]};
+let cur=ds(new Date()),curM=ym(cur),db=null,uid=null,sample=null,catF='';
+
+/* ---- storage ---- */
+const LK='diet2027';
+try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)S=Object.assign(S,v)}catch(e){}
+const val=r=>{if(r==null)return null;if(typeof r.data==='function')return r.data();if('exists'in r&&'data'in r)return r.exists?r.data:null;return r};
+let tm={};
+function save(key){
+  const now=Date.now();if(key==='settings')S.settings.updatedAt=now;else if(key.startsWith('m-')&&S.months[key.slice(2)])S.months[key.slice(2)].updatedAt=now;
+  try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+  const t=new Date(now);$$('.saved').forEach(e=>e.textContent=`✓ 자동 저장됨 ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`);
+  if(!db||!uid)return;
+  clearTimeout(tm[key]);tm[key]=setTimeout(async()=>{
+    try{const c=db.collection('data/users/'+uid);
+      const body=key==='settings'?S.settings:key==='picks'?{list:S.picks.slice(-300)}:S.months[key.slice(2)]||{};
+      await c.doc(key).set(body)}catch(e){toast('동기화 실패: 이 기기에만 저장했어요')}
+  },700);
+}
+const day=(d=cur)=>{const m=S.months[ym(d)]||(S.months[ym(d)]={days:{},weeks:{}});m.days=m.days||{};m.weeks=m.weeks||{};return m.days[d]||(m.days[d]={meals:{}})};
+const touch=(d=cur)=>save('m-'+ym(d));
+async function loadMonth(k){
+  if(!db||!uid)return;
+  try{const v=val(await db.collection('data/users/'+uid).doc('m-'+k).get()),l=S.months[k];if(v&&v.days&&(v.updatedAt||0)>((l&&l.updatedAt)||0)){S.months[k]=v;render()}}catch(e){}
+}
+
+/* ---- ui helpers ---- */
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)};
+function chips(el,k,sel,on){
+  el.innerHTML=OPT[k].map(o=>`<button type="button" class="chip" aria-pressed="${sel===o}" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(b=>{b.onclick=()=>on(b.dataset.v===sel?'':b.dataset.v)});
+}
+function tab(t){
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+t));
+  render();scrollTo(0,0);
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$$('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
+
+/* ---- today ---- */
+function goal(){
+  const g=S.settings;
+  $('#onb').classList.toggle('hide',!!g.why);
+  $('#gWhy').textContent=g.why||'아직 목표 문장이 없어요';
+  $('#gWish').innerHTML=(g.wishes||[]).map(w=>`<span class="wish">✨ ${esc(w)}</span>`).join('');
+  let meta='나의 목표';
+  if(g.goalD){const dd=Math.ceil((pd(g.goalD)-pd(ds(new Date())))/864e5);meta+=` · D${dd>=0?'-'+dd:'+'+(-dd)}`}
+  if(g.goalW)meta+=` · 목표 ${esc(g.goalW)}kg`;
+  $('#gMeta').textContent=meta;
+}
+function message(){
+  const d=day(),tone=S.settings.tone||'다정한 친구',arr=MSG[tone];
+  $('#mtext').textContent=d.msg||arr[(pd(cur).getDate()-1)%arr.length];
+  const pt=wpattern(),tp=$('#mtip');tp.classList.toggle('hide',!pt);if(pt)tp.textContent='마음 관리 · '+pt.tip;
+}
+function today(){
+  goal();const d=day(),dt=pd(cur);
+  $('#dlabel').textContent=`${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})${cur===ds(new Date())?' · 오늘':''}`;
+  message();
+  chips($('#morning [data-k=cond]'),'cond',d.cond,v=>{d.cond=v;touch();today()});
+  chips($('#morning [data-k=app]'),'app',d.app,v=>{d.app=v;touch();today()});
+  chips($('#v-today [data-k=mood]'),'mood',d.mood,v=>{d.mood=v;touch();today()});
+  const c=d.cond||'적당';
+  $('#ytHint').textContent=d.cond?`컨디션 '${d.cond}'에 맞춘 검색어예요. ${YTA[d.app]||''}`:'아침 체크에서 컨디션을 고르면 거기에 맞춰 바뀌어요.';
+  $('#yt').innerHTML=YT[c].map(([q,t])=>`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener"><span>${esc(q)} <span class="small">${t}</span></span><span>유튜브 ›</span></a>`).join('');
+  $('#meals').innerHTML=S.settings.slots.map((s,i)=>`<div class="meal"><span>${esc(s)}</span><input type="text" data-slot="${esc(s)}" value="${esc(d.meals[s]||'')}" placeholder="먹은 것"></div>`).join('');
+  $('#extra').value=d.extra||'';$('#review').value=d.review||'';$('#plan').value=d.plan||'';$('#weight').value=d.weight||'';
+  $('#water').setAttribute('aria-pressed',!!d.wok);$('#ex').setAttribute('aria-pressed',!!d.ex);
+  const dn=dt.getDate(),last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
+  $('#wbox').classList.toggle('hide',!(dn<=7||dn>last-7));
+}
+$('#meals').addEventListener('input',e=>{const s=e.target.dataset.slot;if(s!=null){day().meals[s]=e.target.value;touch()}});
+[['extra','extra'],['review','review'],['plan','plan'],['weight','weight']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{day()[k]=e.target.value;touch()}));
+$('#water').onclick=()=>{const d=day();d.wok=!d.wok;touch();today()};
+$('#ex').onclick=()=>{const d=day();d.ex=!d.ex;touch();today();if(d.ex)toast('엄지척! 오늘도 땀 뺐어요')};
+$('#dSave').onclick=()=>{touch();toast('오늘 기록을 저장했어요')};
+const shift=n=>{const d=pd(cur);d.setDate(d.getDate()+n);cur=ds(d);if(!S.months[ym(cur)])loadMonth(ym(cur));today()};
+$('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
+
+/* ---- context for AI ---- */
+function recent(n=7){
+  const out=[];const d=pd(cur);
+  for(let i=0;i<n;i++){const k=ds(d);const m=S.months[ym(k)];const x=m&&m.days&&m.days[k];
+    if(x&&(x.cond||Object.values(x.meals||{}).some(Boolean)))out.push({날짜:k,컨디션:x.cond,식욕:x.app,식사:x.meals,시간외:x.extra,물충분히마심:!!x.wok,운동:!!x.ex,저녁돌아보기:x.review,기분:x.mood,내일계획:x.plan});
+    d.setDate(d.getDate()-1)}
+  return out.reverse();
+}
+const goalTxt=()=>`목표 한 문장: ${S.settings.why||'(없음)'} / 이루면 하고 싶은 것: ${(S.settings.wishes||[]).join(', ')||'(없음)'} / 키: ${S.settings.height||'모름'}cm, 현재 몸무게: ${S.settings.curW||'모름'}kg, 목표 몸무게: ${S.settings.goalW||'모름'}kg / 최근 몸무게 변동: ${JSON.stringify(S.settings.wlog||[])} / 몸무게 패턴: ${(wpattern()||{label:'정보 부족'}).label} (멘탈관리 조언은 이 패턴에 맞춰줘: 급하게 찐 편이면 최근 바뀐 생활 리듬을 되돌리는 쪽으로, 찐 게 오래 유지된 편이면 몸이 지금 무게를 기본값으로 여겨 천천히 빠지는 게 정상임을 알려주는 쪽으로, 요요를 반복했다면 참기보다 고르기와 빠른 복귀 쪽으로. 자책을 부추기지 마)`;
+
+
+/* ---- chat sheet ---- */
+let chat=null;
+function openChat(kind){
+  if(!sample){toast('AI 대화는 Claude에 로그인한 상태에서 쓸 수 있어요');return}
+  chat={kind,msgs:[]};
+  $('#chTitle').textContent=kind==='night'?'🌙 저녁 이야기':'🍽 뭐먹지 같이 고르기';
+  $('#chLog').innerHTML='';$('#chActs').classList.add('hide');$('#sheet').classList.add('on');
+  ask(kind==='night'?'저녁 이야기 시작할게.':'뭐 먹을지 고민돼.');
+}
+function sys(){
+  const days=recent(7);
+  if(chat.kind==='night')return `너는 다정하지만 솔직한 식단 코치야. 한국어 반말로, 한 번에 질문 하나씩, 2~3문장으로 짧게 말해. 사용자가 오늘 저녁에 먹은 것을 돌아보게 도와줘: 얼마나 배고팠는지, 왜 그걸 골랐는지, 먹고 난 기분. 4~5번 주고받으면 내일 계획을 제안해. 칼로리 숫자는 말하지 마.\n${goalTxt()}\n오늘 기록: ${JSON.stringify(day())}`;
+  const filled=days.length;
+  return `너는 식단 코치야. 한국어 반말로 짧게 말해. 사용자가 뭐 먹을지 고르도록 도와줘. 먼저 지금 배고픔 정도와 고민 이유(배고픔/심심함/스트레스/카페에서 추가 고민 등)를 질문 하나씩 물어보고, 결론으로 메뉴 후보 3개를 이유 한 줄씩 붙여 추천해. 칼로리 숫자는 쓰지 마.\n${filled<7?`기록이 ${filled}일치밖에 없어서 아직 취향을 잘 몰라. 저장된 선호도가 부족하면 취향 질문(밥/면/빵 중 뭐가 당기는지, 싫어하는 음식, 주로 먹는 장소, 요리 가능 시간)도 자연스럽게 섞어서 물어봐.`:'최근 7일 기록의 경향(자주 먹은 것, 식욕이 미쳤던 날, 먹고 난 기분)을 반영해서 추천해.'}\n저장된 선호도: ${S.settings.pref||'(없음)'}\n최근 기록: ${JSON.stringify(days)}\n최근 고른 메뉴와 기분: ${JSON.stringify(S.picks.slice(-10))}\n참고 메뉴 목록: ${MENUS.map(m=>m.n).join(', ')}\n${goalTxt()}`;
+}
+function bubble(t,me){const b=document.createElement('div');b.className='b '+(me?'me':'ai2');b.textContent=t;$('#chLog').appendChild(b);$('#chLog').scrollTop=1e9;return b}
+async function ask(text,show){
+  if(show)bubble(text,true);
+  chat.msgs.push({role:'user',content:text});
+  const b=bubble('...');
+  const msgs=chat.msgs.map((m,i)=>i===0?{role:'user',content:sys()+'\n\n사용자: '+m.content}:m);
+  try{const r=await sample(msgs,{cache:false,onText:({text})=>{b.textContent=text;$('#chLog').scrollTop=1e9}});
+    b.textContent=r.text;chat.msgs.push({role:'assistant',content:r.text});
+    if(chat.msgs.length>=4)acts()}
+  catch(e){b.textContent=e&&e.code==='rate_limited'?'잠깐 쉬었다가 다시 말 걸어줘.':'답을 받지 못했어요. 다시 보내 주세요.';chat.msgs.pop()}
+}
+function acts(){
+  const a=$('#chActs');a.classList.remove('hide');
+  a.innerHTML=chat.kind==='night'?'<button class="btn p" id="toPlan">돌아보기·내일 계획으로 저장</button>':'<button class="btn p" id="toPref">대화에서 선호도 저장</button>';
+  const p=$('#toPlan'),f=$('#toPref');
+  if(p)p.onclick=async()=>{p.disabled=true;p.textContent='정리하는 중...';
+    try{const v=await sample.json(`아래 대화를 정리해서 JSON으로만 답해: {"review":"저녁 돌아보기 2~3문장","mood":"좋음|그저그럼|후회 중 하나","plan":"내일 계획 1~3줄, 줄바꿈으로 구분"}\n대화: ${JSON.stringify(chat.msgs)}`);
+      const d=day();d.review=String(v.review||'');d.plan=String(v.plan||'');if(OPT.mood.includes(v.mood))d.mood=v.mood;touch();
+      $('#sheet').classList.remove('on');today();toast('내일 계획을 저장했어요')}catch(e){p.disabled=false;p.textContent='다시 시도'}};
+  if(f)f.onclick=async()=>{f.disabled=true;f.textContent='정리하는 중...';
+    try{const v=await sample.json(`기존 선호도와 아래 대화에서 사용자의 음식 취향만 뽑아 한 문단으로 합쳐 JSON으로 답해: {"pref":"..."}\n기존: ${S.settings.pref}\n대화: ${JSON.stringify(chat.msgs)}`);
+      S.settings.pref=String(v.pref||S.settings.pref);save('settings');f.textContent='저장했어요';toast('선호도를 저장했어요')}catch(e){f.disabled=false;f.textContent='다시 시도'}};
+}
+
+/* ---- 저녁 이야기 (AI 없이도 동작하는 대화) ---- */
+let nf=null;
+function qr(opts){const a=$('#chActs');a.classList.remove('hide');a.innerHTML=opts.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join('');}
+function botSay(t,opts){setTimeout(()=>{bubble(t);opts?qr(opts):$('#chActs').classList.add('hide');$('#chIn').focus()},350)}
+function nightSave(){const d=day(),r=nf.a;
+  const parts=[];if(r.cond)parts.push(`컨디션: ${r.cond}`);if(r.dinner)parts.push(`저녁: ${r.dinner}`);if(r.mood)parts.push(`먹고 나서: ${r.mood}`);
+  d.review=parts.join(' / ');if(r.mood&&OPT.mood.includes(r.mood))d.mood=r.mood;
+  if(r.dinner&&!d.meals['저녁']&&S.settings.slots.includes('저녁'))d.meals['저녁']=r.dinner;
+  if(r.plan)d.plan=r.plan;touch();today();}
+function recos(){const d=day(),r=nf.a,L=[];
+  if(r.mood==='후회')L.push('내일 저녁 메뉴를 낮에 미리 정해두기 (뭐먹지 탭 활용)');
+  if(/무겁|피곤/.test(r.cond||''))L.push('아침에 스트레칭 15분 하고 오늘보다 30분 일찍 자기');
+  if(d.extra)L.push('시간 외에 배고프면 따뜻한 차 한 잔 먼저 마시기');
+  if(!d.wok)L.push('물 충분히 마시기 (일어나자마자 한 잔부터)');
+  if(!d.ex)L.push('30분 이내로 땀 한 번 빼기');
+  L.push('저녁은 배부름 80%에서 멈추기');
+  const p=(r.plan||'');return L.filter(x=>!p.includes(x.slice(0,4))).slice(0,2);}
+function nightStep(v){const r=nf.a;bubble(v,true);
+  if(nf.step===0){r.cond=v;nf.step=1;const dn=day().meals['저녁'];
+    botSay(/무겁|피곤/.test(v)?'고생 많았네. 저녁은 뭐 먹었어?':'좋아! 저녁은 뭐 먹었어?',dn?[`기록한 대로 (${dn})`,'안 먹었어']:['안 먹었어']);}
+  else if(nf.step===1){r.dinner=v.replace(/^기록한 대로 \((.*)\)$/,'$1');nf.step=2;botSay('먹고 나서 기분은 어땠어?',OPT.mood);}
+  else if(nf.step===2){r.mood=OPT.mood.find(m=>v.includes(m))||(/좋|행복|만족|뿌듯|상쾌/.test(v)?'좋음':/후회|별로|아쉽|과식|폭식|망했/.test(v)?'후회':/그저|보통|그냥|쏘쏘/.test(v)?'그저그럼':v));nf.step=3;
+    const c=r.mood==='후회'?'괜찮아, 기록한 것만으로도 잘한 거야.':r.mood==='좋음'?'오 좋다! 그 느낌 기억해두자.':'그럴 때도 있지.';
+    botSay(c+' 내일은 어떻게 해보고 싶어? 하나만 말해줘.',['시간외 간식 줄이기','물 충분히 마시기','30분 운동하기','잘 모르겠어']);}
+  else if(nf.step===3){const rec=recos();r.plan=/모르겠/.test(v)?rec.map(x=>'· '+x).join('\n'):('· '+v+(rec.length?'\n'+rec.slice(0,1).map(x=>'· '+x).join(''):''));
+    nf.step=4;nightSave();
+    botSay(`좋아, 내일 계획은 이렇게 정리했어.\n${r.plan}\n\n오늘 이야기는 저녁 돌아보기·기분·내일 계획에 바로 적어뒀어. 푹 자!`,['닫기']);}
+  else{$('#sheet').classList.remove('on');}
+  nightSave();}
+function openNight(){nf={step:0,a:{}};chat={kind:'nightflow',msgs:[]};
+  $('#chTitle').textContent='🌙 저녁 이야기';$('#chLog').innerHTML='';$('#sheet').classList.add('on');
+  botSay('오늘 하루 수고했어! 오늘 컨디션은 어땠어?',['가벼웠어','그냥 그랬어','무겁고 피곤했어']);}
+$('#chActs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&chat&&chat.kind==='nightflow'){nightStep(b.dataset.q)}});
+$('#chForm').onsubmit=e=>{e.preventDefault();const v=$('#chIn').value.trim();if(!v)return;$('#chIn').value='';if(chat&&chat.kind==='nightflow'){nightStep(v);return}ask(v,true)};
+$('#chClose').onclick=()=>$('#sheet').classList.remove('on');
+$('#nightChat').onclick=openNight;$('#eatChat').onclick=()=>openChat('eat');
+
+/* ---- 뭐먹지 ---- */
+let pk={};
+function eat(){
+  const n=recent(7).length;
+  $('#eatMode').textContent=n<7?`기록 ${n}일째 · 일주일이 될 때까지는 AI가 질문하면서 취향을 파악해요.`:'최근 일주일 기록을 바탕으로 추천해요.';
+  const cats=['전체','편의점','배달·외식','집밥','카페'];
+  $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${(catF||'전체')===c}" data-c="${c}">${c}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase(),a=day().app;
+  let L=MENUS.filter(m=>(!catF||m.c===catF)&&(!q||Object.values(m).join(' ').toLowerCase().includes(q)));
+  if(a)L.sort((x,y)=>(y.a===a)-(x.a===a));
+  const liked=new Set(S.picks.filter(p=>p.feel==='만족').map(p=>p.menu));
+  $('#mlist').innerHTML=(a?`<p class="small">오늘 식욕 '${esc(a)}'에 맞는 메뉴를 먼저 보여줘요.</p>`:'')+(L.map(m=>`<div class="menu"><strong>${liked.has(m.n)?'❤️ ':''}${esc(m.n)}</strong><div class="small">${esc(m.t)}</div><div style="margin-top:4px"><span class="tag">${esc(m.c)}</span><span class="tag">${esc(m.f)}</span><span class="tag">${esc(m.p)}</span></div></div>`).join('')||'<p class="small">검색 결과가 없어요.</p>');
+  chips($('#v-eat [data-k=why]'),'why',pk.why,v=>{pk.why=v;eat()});
+  chips($('#v-eat [data-k=feel]'),'feel',pk.feel,v=>{pk.feel=v;eat()});
+  $('#pkList').innerHTML=S.picks.slice(-5).reverse().map(p=>`<div class="small">${esc(p.date.slice(5))} · ${esc(p.menu)} · ${esc(p.why||'')} · ${esc(p.feel||'')}</div>`).join('');
+}
+$('#q').oninput=eat;
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){catF=b.dataset.c==='전체'?'':b.dataset.c;eat()}};
+$('#mlist').onclick=e=>{const m=e.target.closest('.menu');if(m){$('#pkMenu').value=m.querySelector('strong').textContent.replace('❤️ ','');$('#pkMenu').scrollIntoView({behavior:'smooth',block:'center'})}};
+$('#pkSave').onclick=()=>{const menu=$('#pkMenu').value.trim();if(!menu){toast('고른 메뉴를 적어주세요');return}
+  S.picks.push({date:cur,menu,why:pk.why||'',feel:pk.feel||''});pk={};$('#pkMenu').value='';save('picks');eat();toast('기록했어요')};
+
+/* ---- month ---- */
+function month(){
+  const[y,m]=curM.split('-').map(Number);$('#mlabel').textContent=`${y}년 ${m}월`;
+  const slots=S.settings.slots,last=new Date(y,m,0).getDate(),M=S.months[curM]||{days:{},weeks:{}};M.weeks=M.weeks||{};
+  let h=`<tr><th>날짜</th><th>운동</th><th>물</th><th>컨디션</th><th>식욕</th>${slots.map(s=>`<th>${esc(s)}</th>`).join('')}<th>시간외</th><th>기분</th><th>내일 계획</th></tr>`;
+  let w={wa:0,ex:0,n:0},wk=1,tdy=ds(new Date());
+  for(let i=1;i<=last;i++){
+    const k=`${curM}-${pad(i)}`,x=(M.days||{})[k]||{meals:{}},dt=new Date(y,m-1,i);
+    if(x.wok)w.wa++;if(x.ex)w.ex++;if(x.cond)w.n++;
+    h+=`<tr class="${k===tdy?'today':''}"><td><a href="#" class="dl ${dt.getDay()===6?'sat':dt.getDay()===0?'sun':''}" data-d="${k}"><b>${i}</b><span>${WD[dt.getDay()]}</span></a></td><td class="tg"><button class="tk${x.ex?' on':''}" data-tg="ex" data-k="${k}" aria-pressed="${!!x.ex}" aria-label="${i}일 운동">${x.ex?'👍':''}</button></td><td class="tg"><button class="tk${x.wok?' on':''}" data-tg="wok" data-k="${k}" aria-pressed="${!!x.wok}" aria-label="${i}일 물 충분">${x.wok?'💧':''}</button></td><td>${esc(x.cond||'')}</td><td>${esc(x.app||'')}</td>${slots.map(s=>`<td>${esc((x.meals||{})[s]||'')}</td>`).join('')}<td>${esc(x.extra||'')}</td><td>${esc(x.mood||'')}</td><td>${esc(x.plan||'')}</td></tr>`;
+    if(dt.getDay()===0||i===last){
+      h+=`<tr class="wk"><td colspan="${7+slots.length}"><strong>${wk}주차</strong> · 체크 ${w.n}일 · 💧 ${w.wa}번 · 👍 ${w.ex}번<input type="text" data-w="${wk}" value="${esc(M.weeks[wk]||'')}" placeholder="이번 주 한 줄" style="margin-top:6px;max-width:320px;display:block"></td></tr>`;
+      w={wa:0,ex:0,n:0};wk++;
+    }
+  }
+  $('#mt').innerHTML=h;
+}
+$('#mt').onclick=e=>{const t=e.target.closest('[data-tg]');if(t){const k=t.dataset.k,M=S.months[ym(k)]||(S.months[ym(k)]={days:{},weeks:{}});M.days=M.days||{};const x=M.days[k]||(M.days[k]={meals:{}});x[t.dataset.tg]=!x[t.dataset.tg];touch(k);month();return}const a=e.target.closest('[data-d]');if(a){e.preventDefault();cur=a.dataset.d;tab('today')}};
+$('#mt').addEventListener('input',e=>{const k=e.target.dataset.w;if(k){const M=S.months[curM]||(S.months[curM]={days:{},weeks:{}});M.weeks=M.weeks||{};M.weeks[k]=e.target.value;save('m-'+curM)}});
+const mshift=n=>{const[y,m]=curM.split('-').map(Number);const d=new Date(y,m-1+n,1);curM=ds(d).slice(0,7);if(!S.months[curM])loadMonth(curM);month()};
+$('#mprev').onclick=()=>mshift(-1);$('#mnext').onclick=()=>mshift(1);
+
+/* ---- stats ---- */
+function bars(el,keys,counts){const mx=Math.max(1,...keys.map(k=>counts[k]||0));el.innerHTML=keys.map(k=>`<div class="bar"><span>${esc(k)}</span><i style="width:${(counts[k]||0)/mx*100}%"></i><span>${counts[k]||0}</span></div>`).join('')}
+function stats(){
+  const[y,m]=curM.split('-').map(Number);$('#stTitle').textContent=`${m}월 한눈에 보기`;
+  const D=Object.values((S.months[curM]||{}).days||{});
+  const cnt=(k)=>D.reduce((a,x)=>(x[k]&&(a[x[k]]=(a[x[k]]||0)+1),a),{});
+  const ws=Object.entries((S.months[curM]||{}).days||{}).filter(([k,x])=>x.weight).sort();
+  const wd=ws.length>1?(ws.at(-1)[1].weight-ws[0][1].weight).toFixed(1):'-';
+  $('#stBig').innerHTML=`<div><b>${D.filter(x=>x.cond).length}</b><span class="small">체크한 날</span></div><div><b>${D.filter(x=>x.ex).length}</b><span class="small">👍 운동</span></div><div><b>${D.filter(x=>x.wok).length}</b><span class="small">💧 물 충분</span></div>`+(ws.length?`<div style="grid-column:1/-1"><span class="small">체중 변화 (첫 기록 → 마지막)</span><b>${esc(wd)}kg</b></div>`:'');
+  bars($('#stCond'),OPT.cond,cnt('cond'));bars($('#stApp'),OPT.app,cnt('app'));
+  const pw=S.picks.filter(p=>ym(p.date)===curM).reduce((a,p)=>(p.why&&(a[p.why]=(a[p.why]||0)+1),a),{});
+  bars($('#stWhy'),OPT.why,pw);
+}
+async function fb(range){
+  if(!sample){toast('AI 피드백은 Claude에 로그인한 상태에서 쓸 수 있어요');return}
+  const o=$('#fbOut');o.classList.remove('hide');o.textContent='기록을 읽는 중...';
+  const data=range==='week'?recent(7):Object.entries((S.months[curM]||{}).days||{}).map(([k,x])=>({날짜:k,...x}));
+  try{const r=await sample(`아래는 다이어트 식단 기록(${range==='week'?'최근 7일':'이번 달'})이야. 객관적 사실을 바탕으로 1) 경향 2) 자주 먹은 음식 3) 습관(시간외 식사, 물, 운동, 식욕과 컨디션의 관계)을 짚고 평가한 다음, 체중이 내려가기 위해 바꿔볼 것 2가지를 제안해줘. 한국어, 칼로리 숫자 없이, 짧은 단락으로. 마크다운 기호는 쓰지 마.\n${goalTxt()}\n고른 메뉴 기록: ${JSON.stringify(S.picks.slice(-30))}\n기록: ${JSON.stringify(data)}`,{onText:({text})=>{o.textContent=text}});
+    o.textContent=r.text}catch(e){o.textContent='피드백을 받지 못했어요. 잠시 후 다시 시도해 주세요.'}
+}
+$('#fbWeek').onclick=()=>fb('week');$('#fbMonth').onclick=()=>fb('month');
+
+/* ---- settings ---- */
+function sets(){
+  const g=S.settings;$('#sWhy').value=g.why||'';$('#sWish').value=(g.wishes||[]).join('\n');$('#sGoalW').value=g.goalW||'';$('#sGoalD').value=g.goalD||'';
+  $('#sSlots').value=g.slots.join(', ');$('#sHeight').value=g.height||'';$('#sCurW').value=g.curW||'';wlog();$('#sPref').value=g.pref||'';
+  chips($('#v-set [data-k=tone]'),'tone',g.tone,v=>{if(v){readSets();g.tone=v;save('settings');sets()}});
+  $('#sync').textContent=db&&uid?'✓ Claude 계정에 저장돼서 아이폰·아이패드 어디서 열어도 같은 기록이 보여요.':'지금은 이 기기에만 저장돼요. Claude에 로그인해서 열면 계정에 저장되고 다른 기기에서도 보여요.';
+}
+function readSets(){const g=S.settings;g.why=$('#sWhy').value.trim();g.wishes=$('#sWish').value.split('\n').map(s=>s.trim()).filter(Boolean);g.goalW=$('#sGoalW').value;g.goalD=$('#sGoalD').value;
+  const sl=$('#sSlots').value.split(',').map(s=>s.trim()).filter(Boolean);if(sl.length)g.slots=sl;g.pref=$('#sPref').value.trim();g.height=$('#sHeight').value;g.curW=$('#sCurW').value}
+['sWhy','sWish','sGoalW','sGoalD','sSlots','sPref','sHeight','sCurW'].forEach(id=>$('#'+id).addEventListener('input',()=>{readSets();save('settings')}));
+$('#sSave').onclick=()=>{readSets();save('settings');toast('저장했어요');tab('today')};
+
+const PAT={
+ rapid:{label:'최근에 급하게 찐 편',tip:'최근에 늘어난 무게는 생활 리듬이 흔들린 결과일 때가 많아요. 몸이 원래 무게를 아직 기억하고 있을 때라, 크게 바꾸기보다 흐트러진 것 하나(잠, 식사 시간, 시간외 간식)만 되돌려도 잘 움직여요. 자책 대신 "요즘 뭐가 바뀌었지?"부터 찾아봐요.'},
+ kept:{label:'찐 무게가 오래 유지되는 편',tip:'늘어난 무게가 오래 유지됐다면 몸은 지금 무게를 기본값으로 여기고 있어요. 그래서 빨리 안 빠져도 정상이에요. 한 주 숫자보다 3개월 흐름으로 보고, 컨디션이 가벼워지고 식욕이 잠잠해지는 것부터 성공으로 세어 주세요.'},
+ yoyo:{label:'빠졌다 쪘다를 반복한 편',tip:'빠졌다 다시 찌는 걸 반복했다면 의지가 아니라 방법이 너무 빡셌을 가능성이 커요. 이번엔 참기보다 고르기에 집중하고, 한 번 무너져도 다음 끼니에 바로 돌아오는 것을 목표로 해요.'},
+ down:{label:'이미 내려가는 흐름',tip:'이미 내려가는 흐름이에요. 지금 잘 되고 있는 습관 하나를 적어 두고, 정체기가 와도 흐름 자체를 믿어 주세요.'},
+ flat:{label:'큰 변동 없이 유지해 온 편',tip:'큰 변동 없이 지내 온 편이에요. 급하게 빼기보다 작은 습관 하나씩 바꾸면 충분히 움직여요.'}
+};
+function wpattern(){
+  const L=(S.settings.wlog||[]).slice().sort((a,b)=>a.m<b.m?-1:1);if(L.length<2)return null;
+  const mi=m=>{const[y,mo]=m.split('-').map(Number);return y*12+mo},last=L.at(-1),lw=+last.w,lm=mi(last.m);
+  const recent=L.filter(x=>lm-mi(x.m)<=8&&x!==last),minRecent=recent.length?Math.min(...recent.map(x=>+x.w)):lw;
+  let turns=0,dir=0;for(let i=1;i<L.length;i++){const d=L[i].w-L[i-1].w;if(Math.abs(d)>=2){const nd=Math.sign(d);if(dir&&nd!==dir)turns++;dir=nd}}
+  const allMin=Math.min(...L.map(x=>+x.w)),old=L.filter(x=>lm-mi(x.m)>=6),win=L.filter(x=>lm-mi(x.m)<=12);
+  const winR=Math.max(...win.map(x=>+x.w))-Math.min(...win.map(x=>+x.w));
+  let k='flat';
+  if(turns>=2)k='yoyo';
+  else if(lw-minRecent>=3)k='rapid';
+  else if(old.length&&win.length>=2&&winR<=1.5&&lw-allMin>=3)k='kept';
+  else if(lw<=+L[0].w-2)k='down';
+  return {key:k,...PAT[k]};
+}
+
+function wlog(){
+  const g=S.settings,L=(g.wlog||[]).slice().sort((a,b)=>a.m<b.m?-1:1);
+  $('#wList').innerHTML=L.map((x,i)=>`<div class="bar" style="grid-template-columns:7em minmax(0,1fr) 2.5em"><span>${esc(x.m.replace('-','년 '))}월</span><span><b>${esc(x.w)}kg</b></span><button class="btn" data-wi="${esc(x.m)}" aria-label="삭제" style="min-height:36px;padding:4px 10px">×</button></div>`).join('');
+  const fig=$('#wFig');
+  const pt=wpattern(),pe=$('#wPat');pe.classList.toggle('hide',!pt);if(pt)pe.textContent=`내 패턴: ${pt.label}\n\n${pt.tip}`;
+  if(L.length<2){fig.classList.add('hide');$('#wSum').textContent=L.length?'두 달 이상 적으면 변화가 그래프로 보여요.':'';return}
+  const ws=L.map(x=>+x.w),mx=Math.max(...ws),mn=Math.min(...ws),d=(ws.at(-1)-ws[0]).toFixed(1);
+  $('#wSum').textContent=`${L[0].m} → ${L.at(-1).m} · ${d>0?'+':''}${d}kg · 가장 높았을 때 ${mx}kg · 가장 낮았을 때 ${mn}kg`;
+  fig.classList.remove('hide');
+  const sv=$('#wSvg'),W=sv.clientWidth||300,H=sv.clientHeight||140,pd=18,rg=(mx-mn)||1;
+  const pts=ws.map((w,i)=>[pd+(W-2*pd)*i/(ws.length-1),pd+(H-2*pd)*(1-(w-mn)/rg)]);
+  sv.innerHTML=`<polyline fill="none" stroke="var(--red)" stroke-width="2.5" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--red)"/>`).join('');
+}
+$('#wAdd').onclick=()=>{const m=$('#wM').value,w=parseFloat($('#wKg').value);if(!m||!w){toast('달과 몸무게를 적어주세요');return}
+  readSets();const g=S.settings;g.wlog=(g.wlog||[]).filter(x=>x.m!==m);g.wlog.push({m,w});save('settings');$('#wKg').value='';wlog()};
+$('#wList').onclick=e=>{const b=e.target.closest('[data-wi]');if(b){S.settings.wlog=(S.settings.wlog||[]).filter(x=>x.m!==b.dataset.wi);save('settings');wlog()}};
+$('#sExport').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('기록을 복사했어요')}catch(e){toast('복사하지 못했어요')}};
+
+function render(){
+  const t=$('.tabs [aria-selected=true]').dataset.t;
+  ({today,eat,month,stats,set:sets})[t]();
+}
+render();
+
+/* ---- capabilities ---- */
+(async()=>{
+  if(!window.claude||!claude.use)return;
+  const[d,u,s]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('sample')]);
+  sample=s||null;
+  if(d&&u){try{uid=await u.id();db=d;const c=db.collection('data/users/'+uid);
+    const st=val(await c.doc('settings').get());
+    if(st&&typeof st==='object'&&st.slots&&(st.updatedAt||0)>(S.settings.updatedAt||0))S.settings=Object.assign(S.settings,st);else if(S.settings.why||S.settings.updatedAt)save('settings');
+    const pk2=val(await c.doc('picks').get());if(pk2&&pk2.list)S.picks=pk2.list;
+    const mo=val(await c.doc('m-'+ym(cur)).get()),lm=S.months[ym(cur)];if(mo&&mo.days&&(mo.updatedAt||0)>((lm&&lm.updatedAt)||0))S.months[ym(cur)]=mo;else if(lm)save('m-'+ym(cur));
+    try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+  }catch(e){db=null}}
+  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#v-set')&&/INPUT|TEXTAREA/.test(ae.tagName)){$('#sync').textContent=db&&uid?'✓ Claude 계정에 저장돼서 아이폰·아이패드 어디서 열어도 같은 기록이 보여요.':$('#sync').textContent;return}
+  render();
+})();
+}
+</script>
+</body>
+</html>
