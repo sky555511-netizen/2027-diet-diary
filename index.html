@@ -165,7 +165,7 @@ td.tg{padding:3px;text-align:center}
   <div class="card">
     <h2>뭐먹지?</h2>
     <p class="small" id="eatMode"></p>
-    <div class="row"><button class="btn r" id="eatChat">AI랑 같이 고르기</button></div>
+    <p class="small" style="margin:8px 0 0">고른 메뉴는 아래 '고른 메뉴 기록'에 남겨두면 다음에 더 잘 골라드려요.</p>
   </div>
   <div class="card">
     <h2>메뉴 검색</h2>
@@ -201,10 +201,13 @@ td.tg{padding:3px;text-align:center}
   <div class="card"><h2>식욕</h2><div id="stApp"></div></div>
   <div class="card"><h2>뭐먹지 고민 이유</h2><div id="stWhy"></div></div>
   <div class="card">
-    <h2>AI 피드백</h2>
-    <p class="small">이번 달 기록을 바탕으로 경향, 자주 먹은 음식, 습관을 짚고 다음에 바꿔볼 것을 제안해요.</p>
-    <div class="row"><button class="btn r" id="fbWeek">이번 주 피드백</button><button class="btn" id="fbMonth">이번 달 피드백</button></div>
-    <div class="ai hide" id="fbOut"></div>
+    <h2>이번 달 돌아보기</h2>
+    <p class="small" style="margin:0 0 8px">이번 달에 자주 고른 이유와 기분을 보고, 다음 달에 바꿔볼 것 한 가지를 스스로 정해보세요.</p>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>시간외에 먹은 날이 많았다면, 간식 시간을 정해두기</li>
+      <li>운동을 한 날과 컨디션이 가벼운 날이 겹치는지 보기</li>
+      <li>물 충분히 마신 날의 식욕은 어땠는지 보기</li>
+    </ul>
   </div>
 </section>
 
@@ -241,7 +244,7 @@ td.tg{padding:3px;text-align:center}
   </div>
   <div class="card">
     <h2>음식 선호도</h2>
-    <p class="small">'뭐먹지'에서 AI와 대화하면 자동으로 채워져요. 직접 고쳐도 돼요.</p>
+    <p class="small">좋아하거나 피하고 싶은 음식을 적어 두면 참고하기 좋아요.</p>
     <textarea id="sPref" placeholder="예: 면이 제일 참기 힘듦, 오후 4시에 단 게 당김, 오이 싫어함"></textarea>
   </div>
   <p class="small saved" style="margin:0 0 8px">적는 대로 바로 자동 저장돼요</p>
@@ -291,7 +294,7 @@ const ym=s=>s.slice(0,7);
 const WD='일월화수목금토';
 
 let S={settings:{why:'',wishes:[],goalW:'',goalD:'',tone:'다정한 친구',slots:['아침','점심','저녁','간식'],pref:''},months:{},picks:[]};
-let cur=ds(new Date()),curM=ym(cur),db=null,uid=null,sample=null,catF='';
+let cur=ds(new Date()),curM=ym(cur),db=null,uid=null,catF='';
 
 /* ---- storage ---- */
 const LK='diet2027';
@@ -370,7 +373,7 @@ $('#dSave').onclick=()=>{touch();toast('오늘 기록을 저장했어요')};
 const shift=n=>{const d=pd(cur);d.setDate(d.getDate()+n);cur=ds(d);if(!S.months[ym(cur)])loadMonth(ym(cur));today()};
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
 
-/* ---- context for AI ---- */
+/* ---- 최근 기록 요약 ---- */
 function recent(n=7){
   const out=[];const d=pd(cur);
   for(let i=0;i<n;i++){const k=ds(d);const m=S.months[ym(k)];const x=m&&m.days&&m.days[k];
@@ -378,49 +381,11 @@ function recent(n=7){
     d.setDate(d.getDate()-1)}
   return out.reverse();
 }
-const goalTxt=()=>`목표 한 문장: ${S.settings.why||'(없음)'} / 이루면 하고 싶은 것: ${(S.settings.wishes||[]).join(', ')||'(없음)'} / 키: ${S.settings.height||'모름'}cm, 현재 몸무게: ${S.settings.curW||'모름'}kg, 목표 몸무게: ${S.settings.goalW||'모름'}kg / 최근 몸무게 변동: ${JSON.stringify(S.settings.wlog||[])} / 몸무게 패턴: ${(wpattern()||{label:'정보 부족'}).label} (멘탈관리 조언은 이 패턴에 맞춰줘: 급하게 찐 편이면 최근 바뀐 생활 리듬을 되돌리는 쪽으로, 찐 게 오래 유지된 편이면 몸이 지금 무게를 기본값으로 여겨 천천히 빠지는 게 정상임을 알려주는 쪽으로, 요요를 반복했다면 참기보다 고르기와 빠른 복귀 쪽으로. 자책을 부추기지 마)`;
-
-
 /* ---- chat sheet ---- */
 let chat=null;
-function openChat(kind){
-  if(!sample){toast('AI 대화는 Claude에 로그인한 상태에서 쓸 수 있어요');return}
-  chat={kind,msgs:[]};
-  $('#chTitle').textContent=kind==='night'?'🌙 저녁 이야기':'🍽 뭐먹지 같이 고르기';
-  $('#chLog').innerHTML='';$('#chActs').classList.add('hide');$('#sheet').classList.add('on');
-  ask(kind==='night'?'저녁 이야기 시작할게.':'뭐 먹을지 고민돼.');
-}
-function sys(){
-  const days=recent(7);
-  if(chat.kind==='night')return `너는 다정하지만 솔직한 식단 코치야. 한국어 반말로, 한 번에 질문 하나씩, 2~3문장으로 짧게 말해. 사용자가 오늘 저녁에 먹은 것을 돌아보게 도와줘: 얼마나 배고팠는지, 왜 그걸 골랐는지, 먹고 난 기분. 4~5번 주고받으면 내일 계획을 제안해. 칼로리 숫자는 말하지 마.\n${goalTxt()}\n오늘 기록: ${JSON.stringify(day())}`;
-  const filled=days.length;
-  return `너는 식단 코치야. 한국어 반말로 짧게 말해. 사용자가 뭐 먹을지 고르도록 도와줘. 먼저 지금 배고픔 정도와 고민 이유(배고픔/심심함/스트레스/카페에서 추가 고민 등)를 질문 하나씩 물어보고, 결론으로 메뉴 후보 3개를 이유 한 줄씩 붙여 추천해. 칼로리 숫자는 쓰지 마.\n${filled<7?`기록이 ${filled}일치밖에 없어서 아직 취향을 잘 몰라. 저장된 선호도가 부족하면 취향 질문(밥/면/빵 중 뭐가 당기는지, 싫어하는 음식, 주로 먹는 장소, 요리 가능 시간)도 자연스럽게 섞어서 물어봐.`:'최근 7일 기록의 경향(자주 먹은 것, 식욕이 미쳤던 날, 먹고 난 기분)을 반영해서 추천해.'}\n저장된 선호도: ${S.settings.pref||'(없음)'}\n최근 기록: ${JSON.stringify(days)}\n최근 고른 메뉴와 기분: ${JSON.stringify(S.picks.slice(-10))}\n참고 메뉴 목록: ${MENUS.map(m=>m.n).join(', ')}\n${goalTxt()}`;
-}
 function bubble(t,me){const b=document.createElement('div');b.className='b '+(me?'me':'ai2');b.textContent=t;$('#chLog').appendChild(b);$('#chLog').scrollTop=1e9;return b}
-async function ask(text,show){
-  if(show)bubble(text,true);
-  chat.msgs.push({role:'user',content:text});
-  const b=bubble('...');
-  const msgs=chat.msgs.map((m,i)=>i===0?{role:'user',content:sys()+'\n\n사용자: '+m.content}:m);
-  try{const r=await sample(msgs,{cache:false,onText:({text})=>{b.textContent=text;$('#chLog').scrollTop=1e9}});
-    b.textContent=r.text;chat.msgs.push({role:'assistant',content:r.text});
-    if(chat.msgs.length>=4)acts()}
-  catch(e){b.textContent=e&&e.code==='rate_limited'?'잠깐 쉬었다가 다시 말 걸어줘.':'답을 받지 못했어요. 다시 보내 주세요.';chat.msgs.pop()}
-}
-function acts(){
-  const a=$('#chActs');a.classList.remove('hide');
-  a.innerHTML=chat.kind==='night'?'<button class="btn p" id="toPlan">돌아보기·내일 계획으로 저장</button>':'<button class="btn p" id="toPref">대화에서 선호도 저장</button>';
-  const p=$('#toPlan'),f=$('#toPref');
-  if(p)p.onclick=async()=>{p.disabled=true;p.textContent='정리하는 중...';
-    try{const v=await sample.json(`아래 대화를 정리해서 JSON으로만 답해: {"review":"저녁 돌아보기 2~3문장","mood":"좋음|그저그럼|후회 중 하나","plan":"내일 계획 1~3줄, 줄바꿈으로 구분"}\n대화: ${JSON.stringify(chat.msgs)}`);
-      const d=day();d.review=String(v.review||'');d.plan=String(v.plan||'');if(OPT.mood.includes(v.mood))d.mood=v.mood;touch();
-      $('#sheet').classList.remove('on');today();toast('내일 계획을 저장했어요')}catch(e){p.disabled=false;p.textContent='다시 시도'}};
-  if(f)f.onclick=async()=>{f.disabled=true;f.textContent='정리하는 중...';
-    try{const v=await sample.json(`기존 선호도와 아래 대화에서 사용자의 음식 취향만 뽑아 한 문단으로 합쳐 JSON으로 답해: {"pref":"..."}\n기존: ${S.settings.pref}\n대화: ${JSON.stringify(chat.msgs)}`);
-      S.settings.pref=String(v.pref||S.settings.pref);save('settings');f.textContent='저장했어요';toast('선호도를 저장했어요')}catch(e){f.disabled=false;f.textContent='다시 시도'}};
-}
 
-/* ---- 저녁 이야기 (AI 없이도 동작하는 대화) ---- */
+/* ---- 저녁 이야기 ---- */
 let nf=null;
 function qr(opts){const a=$('#chActs');a.classList.remove('hide');a.innerHTML=opts.map(o=>`<button class="chip" data-q="${esc(o)}">${esc(o)}</button>`).join('');}
 function botSay(t,opts){setTimeout(()=>{bubble(t);opts?qr(opts):$('#chActs').classList.add('hide');$('#chIn').focus()},350)}
@@ -453,15 +418,15 @@ function openNight(){nf={step:0,a:{}};chat={kind:'nightflow',msgs:[]};
   $('#chTitle').textContent='🌙 저녁 이야기';$('#chLog').innerHTML='';$('#sheet').classList.add('on');
   botSay('오늘 하루 수고했어! 오늘 컨디션은 어땠어?',['가벼웠어','그냥 그랬어','무겁고 피곤했어']);}
 $('#chActs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&chat&&chat.kind==='nightflow'){nightStep(b.dataset.q)}});
-$('#chForm').onsubmit=e=>{e.preventDefault();const v=$('#chIn').value.trim();if(!v)return;$('#chIn').value='';if(chat&&chat.kind==='nightflow'){nightStep(v);return}ask(v,true)};
+$('#chForm').onsubmit=e=>{e.preventDefault();const v=$('#chIn').value.trim();if(!v)return;$('#chIn').value='';if(chat&&chat.kind==='nightflow')nightStep(v)};
 $('#chClose').onclick=()=>$('#sheet').classList.remove('on');
-$('#nightChat').onclick=openNight;$('#eatChat').onclick=()=>openChat('eat');
+$('#nightChat').onclick=openNight;
 
 /* ---- 뭐먹지 ---- */
 let pk={};
 function eat(){
   const n=recent(7).length;
-  $('#eatMode').textContent=n<7?`기록 ${n}일째 · 일주일이 될 때까지는 AI가 질문하면서 취향을 파악해요.`:'최근 일주일 기록을 바탕으로 추천해요.';
+  $('#eatMode').textContent=`기록 ${n}일째 · 오늘 식욕과 고른 메뉴를 남기면 다음 추천에 반영돼요.`;
   const cats=['전체','편의점','배달·외식','집밥','카페'];
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${(catF||'전체')===c}" data-c="${c}">${c}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase(),a=day().app;
@@ -514,21 +479,13 @@ function stats(){
   const pw=S.picks.filter(p=>ym(p.date)===curM).reduce((a,p)=>(p.why&&(a[p.why]=(a[p.why]||0)+1),a),{});
   bars($('#stWhy'),OPT.why,pw);
 }
-async function fb(range){
-  if(!sample){toast('AI 피드백은 Claude에 로그인한 상태에서 쓸 수 있어요');return}
-  const o=$('#fbOut');o.classList.remove('hide');o.textContent='기록을 읽는 중...';
-  const data=range==='week'?recent(7):Object.entries((S.months[curM]||{}).days||{}).map(([k,x])=>({날짜:k,...x}));
-  try{const r=await sample(`아래는 다이어트 식단 기록(${range==='week'?'최근 7일':'이번 달'})이야. 객관적 사실을 바탕으로 1) 경향 2) 자주 먹은 음식 3) 습관(시간외 식사, 물, 운동, 식욕과 컨디션의 관계)을 짚고 평가한 다음, 체중이 내려가기 위해 바꿔볼 것 2가지를 제안해줘. 한국어, 칼로리 숫자 없이, 짧은 단락으로. 마크다운 기호는 쓰지 마.\n${goalTxt()}\n고른 메뉴 기록: ${JSON.stringify(S.picks.slice(-30))}\n기록: ${JSON.stringify(data)}`,{onText:({text})=>{o.textContent=text}});
-    o.textContent=r.text}catch(e){o.textContent='피드백을 받지 못했어요. 잠시 후 다시 시도해 주세요.'}
-}
-$('#fbWeek').onclick=()=>fb('week');$('#fbMonth').onclick=()=>fb('month');
 
 /* ---- settings ---- */
 function sets(){
   const g=S.settings;$('#sWhy').value=g.why||'';$('#sWish').value=(g.wishes||[]).join('\n');$('#sGoalW').value=g.goalW||'';$('#sGoalD').value=g.goalD||'';
   $('#sSlots').value=g.slots.join(', ');$('#sHeight').value=g.height||'';$('#sCurW').value=g.curW||'';wlog();$('#sPref').value=g.pref||'';
   chips($('#v-set [data-k=tone]'),'tone',g.tone,v=>{if(v){readSets();g.tone=v;save('settings');sets()}});
-  $('#sync').textContent=db&&uid?'✓ Claude 계정에 저장돼서 아이폰·아이패드 어디서 열어도 같은 기록이 보여요.':'지금은 이 기기에만 저장돼요. Claude에 로그인해서 열면 계정에 저장되고 다른 기기에서도 보여요.';
+  $('#sync').textContent='✓ 작성한 기록은 이 기기(브라우저)에 자동 저장돼요. 같은 브라우저로 열면 계속 이어서 볼 수 있어요.';
 }
 function readSets(){const g=S.settings;g.why=$('#sWhy').value.trim();g.wishes=$('#sWish').value.split('\n').map(s=>s.trim()).filter(Boolean);g.goalW=$('#sGoalW').value;g.goalD=$('#sGoalD').value;
   const sl=$('#sSlots').value.split(',').map(s=>s.trim()).filter(Boolean);if(sl.length)g.slots=sl;g.pref=$('#sPref').value.trim();g.height=$('#sHeight').value;g.curW=$('#sCurW').value}
@@ -584,8 +541,7 @@ render();
 /* ---- capabilities ---- */
 (async()=>{
   if(!window.claude||!claude.use)return;
-  const[d,u,s]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('sample')]);
-  sample=s||null;
+  const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(d&&u){try{uid=await u.id();db=d;const c=db.collection('data/users/'+uid);
     const st=val(await c.doc('settings').get());
     if(st&&typeof st==='object'&&st.slots&&(st.updatedAt||0)>(S.settings.updatedAt||0))S.settings=Object.assign(S.settings,st);else if(S.settings.why||S.settings.updatedAt)save('settings');
@@ -593,7 +549,6 @@ render();
     const mo=val(await c.doc('m-'+ym(cur)).get()),lm=S.months[ym(cur)];if(mo&&mo.days&&(mo.updatedAt||0)>((lm&&lm.updatedAt)||0))S.months[ym(cur)]=mo;else if(lm)save('m-'+ym(cur));
     try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
   }catch(e){db=null}}
-  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#v-set')&&/INPUT|TEXTAREA/.test(ae.tagName)){$('#sync').textContent=db&&uid?'✓ Claude 계정에 저장돼서 아이폰·아이패드 어디서 열어도 같은 기록이 보여요.':$('#sync').textContent;return}
   render();
 })();
 }
