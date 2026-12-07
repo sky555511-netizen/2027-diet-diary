@@ -584,7 +584,7 @@ function themes(){
 
 function render(){
   const t=$('.tabs [aria-selected=true]').dataset.t;
-  ({today,eat,month,stats,themes,set:sets})[t]();
+  ({today,eat,month,stats,theme:themes,set:sets})[t]();
 }
 render();
 
