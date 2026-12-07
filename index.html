@@ -294,30 +294,18 @@ const ym=s=>s.slice(0,7);
 const WD='일월화수목금토';
 
 let S={settings:{why:'',wishes:[],goalW:'',goalD:'',tone:'다정한 친구',slots:['아침','점심','저녁','간식'],pref:''},months:{},picks:[]};
-let cur=ds(new Date()),curM=ym(cur),db=null,uid=null,catF='';
+let cur=ds(new Date()),curM=ym(cur),catF='';
 
 /* ---- storage ---- */
 const LK='diet2027';
 try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)S=Object.assign(S,v)}catch(e){}
-const val=r=>{if(r==null)return null;if(typeof r.data==='function')return r.data();if('exists'in r&&'data'in r)return r.exists?r.data:null;return r};
-let tm={};
 function save(key){
   const now=Date.now();if(key==='settings')S.settings.updatedAt=now;else if(key.startsWith('m-')&&S.months[key.slice(2)])S.months[key.slice(2)].updatedAt=now;
   try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
   const t=new Date(now);$$('.saved').forEach(e=>e.textContent=`✓ 자동 저장됨 ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`);
-  if(!db||!uid)return;
-  clearTimeout(tm[key]);tm[key]=setTimeout(async()=>{
-    try{const c=db.collection('data/users/'+uid);
-      const body=key==='settings'?S.settings:key==='picks'?{list:S.picks.slice(-300)}:S.months[key.slice(2)]||{};
-      await c.doc(key).set(body)}catch(e){toast('동기화 실패: 이 기기에만 저장했어요')}
-  },700);
 }
 const day=(d=cur)=>{const m=S.months[ym(d)]||(S.months[ym(d)]={days:{},weeks:{}});m.days=m.days||{};m.weeks=m.weeks||{};return m.days[d]||(m.days[d]={meals:{}})};
 const touch=(d=cur)=>save('m-'+ym(d));
-async function loadMonth(k){
-  if(!db||!uid)return;
-  try{const v=val(await db.collection('data/users/'+uid).doc('m-'+k).get()),l=S.months[k];if(v&&v.days&&(v.updatedAt||0)>((l&&l.updatedAt)||0)){S.months[k]=v;render()}}catch(e){}
-}
 
 /* ---- ui helpers ---- */
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)};
@@ -370,7 +358,7 @@ $('#meals').addEventListener('input',e=>{const s=e.target.dataset.slot;if(s!=nul
 $('#water').onclick=()=>{const d=day();d.wok=!d.wok;touch();today()};
 $('#ex').onclick=()=>{const d=day();d.ex=!d.ex;touch();today();if(d.ex)toast('엄지척! 오늘도 땀 뺐어요')};
 $('#dSave').onclick=()=>{touch();toast('오늘 기록을 저장했어요')};
-const shift=n=>{const d=pd(cur);d.setDate(d.getDate()+n);cur=ds(d);if(!S.months[ym(cur)])loadMonth(ym(cur));today()};
+const shift=n=>{const d=pd(cur);d.setDate(d.getDate()+n);cur=ds(d);today()};
 $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
 
 /* ---- 최근 기록 요약 ---- */
@@ -463,7 +451,7 @@ function month(){
 }
 $('#mt').onclick=e=>{const t=e.target.closest('[data-tg]');if(t){const k=t.dataset.k,M=S.months[ym(k)]||(S.months[ym(k)]={days:{},weeks:{}});M.days=M.days||{};const x=M.days[k]||(M.days[k]={meals:{}});x[t.dataset.tg]=!x[t.dataset.tg];touch(k);month();return}const a=e.target.closest('[data-d]');if(a){e.preventDefault();cur=a.dataset.d;tab('today')}};
 $('#mt').addEventListener('input',e=>{const k=e.target.dataset.w;if(k){const M=S.months[curM]||(S.months[curM]={days:{},weeks:{}});M.weeks=M.weeks||{};M.weeks[k]=e.target.value;save('m-'+curM)}});
-const mshift=n=>{const[y,m]=curM.split('-').map(Number);const d=new Date(y,m-1+n,1);curM=ds(d).slice(0,7);if(!S.months[curM])loadMonth(curM);month()};
+const mshift=n=>{const[y,m]=curM.split('-').map(Number);const d=new Date(y,m-1+n,1);curM=ds(d).slice(0,7);month()};
 $('#mprev').onclick=()=>mshift(-1);$('#mnext').onclick=()=>mshift(1);
 
 /* ---- stats ---- */
@@ -538,19 +526,6 @@ function render(){
 }
 render();
 
-/* ---- capabilities ---- */
-(async()=>{
-  if(!window.claude||!claude.use)return;
-  const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(d&&u){try{uid=await u.id();db=d;const c=db.collection('data/users/'+uid);
-    const st=val(await c.doc('settings').get());
-    if(st&&typeof st==='object'&&st.slots&&(st.updatedAt||0)>(S.settings.updatedAt||0))S.settings=Object.assign(S.settings,st);else if(S.settings.why||S.settings.updatedAt)save('settings');
-    const pk2=val(await c.doc('picks').get());if(pk2&&pk2.list)S.picks=pk2.list;
-    const mo=val(await c.doc('m-'+ym(cur)).get()),lm=S.months[ym(cur)];if(mo&&mo.days&&(mo.updatedAt||0)>((lm&&lm.updatedAt)||0))S.months[ym(cur)]=mo;else if(lm)save('m-'+ym(cur));
-    try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
-  }catch(e){db=null}}
-  render();
-})();
 }
 </script>
 </body>
