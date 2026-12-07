@@ -10,14 +10,22 @@
    PICTURE: 오늘 페이지 자체(목표 카드, 체크 칩, 스티커)가 그림
    COLOUR and TYPE: 따뜻한 흰 바탕, 토마토 레드, 스티커 노랑 / Pretendard 하나
    LAYOUT: 한 열, 위에 탭, 섹션은 카드로 */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#1a1614);--ink:light-dark(#26201c,#f3ece6);--mute:light-dark(#7a6f67,#a89d94);--card:light-dark(#ffffff,#25201d);--line:light-dark(#efe3d9,#3a322d);--red:light-dark(#e0503a,#ff7a62);--redsoft:light-dark(#fde8e2,#3d2621);--yel:#f6c443;--yelsoft:light-dark(#fff3cf,#3a3220)}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#1a1614);--ink:light-dark(#26201c,#f3ece6);--mute:light-dark(#7a6f67,#a89d94);--card:light-dark(#ffffff,#25201d);--line:light-dark(#efe3d9,#3a322d);--red:light-dark(#e0503a,#ff7a62);--redsoft:light-dark(#fde8e2,#3d2621);--yel:#f6c443;--yelsoft:light-dark(#fff3cf,#3a3220);--onred:#fff;--onred2:#ffe4dd;--redtext:var(--red)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 고른 테마는 밝은 팔레트로 고정 */
+:root[data-c-theme=butter]{color-scheme:light;--bg:#fffef7;--card:#ffffff;--ink:#2b261d;--mute:#7c745e;--line:#f1e8c8;--red:#dca71c;--redsoft:#fef6d8;--yel:#f7d456;--yelsoft:#fef8dc;--onred:#3f3308;--onred2:#5b470a;--redtext:#8a6207}
+:root[data-c-theme=sage]{color-scheme:light;--bg:#f5fbf3;--card:#ffffff;--ink:#1f2d21;--mute:#637866;--line:#dcecd9;--red:#38803f;--redsoft:#e4f4e2;--yel:#9bd17b;--yelsoft:#edf7e8;--onred:#fff;--onred2:#e8f6e6;--redtext:#38803f}
+:root[data-c-theme=pinkbrown]{color-scheme:light;--bg:#fff5f7;--card:#ffffff;--ink:#3d2822;--mute:#876b63;--line:#f2d8de;--red:#8d5b4c;--redsoft:#fde4eb;--yel:#f3a8bb;--yelsoft:#fdeaf0;--onred:#fff;--onred2:#fbe9e2;--redtext:#8d5b4c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}button,.chip,.stk,.tk,.tabs button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* 저장된 테마를 첫 화면 전에 바로 적용 (깜빡임 방지) */
+try{var _v=JSON.parse(localStorage.getItem('diet2027')||'null');var _t=_v&&_v.settings&&_v.settings.theme;if(_t&&_t!=='default')document.documentElement.dataset.cTheme=_t}catch(e){}
+</script>
 </head>
 <body>
 <style>
@@ -30,20 +38,20 @@ main{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
 .card h2{font-size:18px;margin-bottom:10px}
 .small{font-size:13px;color:var(--mute)}
-.goal{background:var(--red);color:#fff;border:0}
+.goal{background:var(--red);color:var(--onred);border:0}
 .goal .why{font-size:24px;font-weight:700;line-height:1.3;margin:6px 0 10px}
-.goal .small{color:#ffe4dd}
+.goal .small{color:var(--onred2)}
 .wish{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;margin:3px 4px 0 0;font-size:14px}
 .msg{background:var(--yelsoft);border:0}
 .msg p{font-size:19px;font-weight:600;margin:6px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred);font-weight:600}
 .lbl{font-weight:600;margin:14px 0 8px}
 .daynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .daynav button,.btn{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
 .btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-.btn.r{background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+.btn.r{background:var(--red);color:var(--onred);border-color:var(--red);font-weight:600}
 input[type=text],input[type=number],input[type=date],textarea,select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px}
 textarea{min-height:70px;resize:vertical}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -54,7 +62,7 @@ textarea{min-height:70px;resize:vertical}
 .stk[aria-pressed=true]{border-style:solid;border-color:var(--yel);background:var(--yelsoft)}
 .stk[aria-pressed=true] b{filter:none;opacity:1;transform:rotate(-8deg) scale(1.12)}
 .yt a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
-.yt a span:last-child{color:var(--red);white-space:nowrap;font-weight:600}
+.yt a span:last-child{color:var(--redtext);white-space:nowrap;font-weight:600}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
@@ -63,8 +71,8 @@ tr.wk td{background:var(--yelsoft);white-space:normal;max-width:none}
 tr.today td{background:var(--redsoft)}
 .dl{display:flex;align-items:baseline;gap:4px;color:var(--ink);text-decoration:none;min-width:3.6em}
 .dl b{font-size:15px}.dl span{font-size:12px;color:var(--mute)}
-.dl.sat span{color:#3b6fd6}.dl.sun b,.dl.sun span{color:var(--red)}
-tr.today .dl b{color:var(--red)}
+.dl.sat span{color:#3b6fd6}.dl.sun b,.dl.sun span{color:var(--redtext)}
+tr.today .dl b{color:var(--redtext)}
 td.tg{padding:3px;text-align:center}
 .tk{width:36px;height:36px;border:1.5px dashed var(--line);border-radius:10px;background:none;cursor:pointer;font-size:18px;line-height:1}
 .tk.on{border:1.5px solid var(--yel);background:var(--yelsoft)}
@@ -82,7 +90,7 @@ td.tg{padding:3px;text-align:center}
 .sh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
 .log{flex:1;overflow-y:auto;padding:14px 16px}
 .b{max-width:85%;padding:10px 14px;border-radius:16px;margin:6px 0;white-space:pre-wrap}
-.b.me{margin-left:auto;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.b.me{margin-left:auto;background:var(--red);color:var(--onred);border-bottom-right-radius:4px}
 .b.ai2{background:var(--bg);border-bottom-left-radius:4px}
 .send button{flex:none;white-space:nowrap}
 .send{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -90,6 +98,20 @@ td.tg{padding:3px;text-align:center}
 .hide{display:none!important}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
+/* 테마 선택 */
+.themes{display:grid;gap:12px;margin-top:12px}
+.theme{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;width:100%;text-align:left;border:1.6px solid var(--line);background:var(--card);border-radius:16px;padding:14px;min-height:56px;cursor:pointer;touch-action:manipulation}
+.theme .sw{display:flex;flex:none}
+.theme .sw i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.13)}
+.theme .sw i+i{margin-left:-9px}
+.theme .thTxt b{display:block;font-size:16px;line-height:1.3}
+.theme .thTxt span{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.theme .thOn{font-size:12px;font-weight:700;color:var(--redtext);white-space:nowrap}
+.theme[aria-pressed=true]{border-color:var(--red);background:var(--redsoft)}
+.theme .prev{grid-column:1/-1;display:flex;gap:6px;align-items:center;border:1px solid;border-radius:10px;padding:7px 8px}
+.theme .prev i{display:block;height:10px;border-radius:5px;flex:none;width:34%}
+.theme .prev i:nth-child(2){flex:1}
+.theme .prev i:nth-child(3){width:14%}
 </style>
 <header class="top">
   <h1 id="ttl">2027 식단 일기장</h1>
@@ -98,6 +120,7 @@ td.tg{padding:3px;text-align:center}
     <button data-t="eat" aria-selected="false">뭐먹지</button>
     <button data-t="month" aria-selected="false">한 달 기록</button>
     <button data-t="stats" aria-selected="false">통계</button>
+    <button data-t="theme" aria-selected="false">테마</button>
     <button data-t="set" aria-selected="false">내 설정</button>
   </nav>
 </header>
@@ -211,7 +234,21 @@ td.tg{padding:3px;text-align:center}
   </div>
 </section>
 
+<section id="v-theme" class="hide">
+  <div class="card">
+    <h2>테마 색깔</h2>
+    <p class="small">마음에 드는 색을 누르면 바로 바뀌고, 이 기기에 저장돼요.</p>
+    <div class="themes" id="thList"></div>
+  </div>
+  <p class="small">색은 언제든 다시 바꿀 수 있어요. 기록은 그대로 남아 있어요.</p>
+</section>
+
 <section id="v-set" class="hide">
+  <div class="card">
+    <h2>화면 테마</h2>
+    <p class="small" id="setThemeNow"></p>
+    <div class="row"><button class="btn" data-go="theme">테마 고르러 가기</button></div>
+  </div>
   <div class="card">
     <h2>나의 목표</h2>
     <div class="lbl">내가 왜 빼는지 한 문장</div>
@@ -286,6 +323,18 @@ const YT={
  '가벼움':[['타바타 25분 전신','25분'],['칼로리 태우는 유산소 30분','30분'],['줌바 댄스 30분','30분']]
 };
 const YTA={'미쳤다':'식욕이 폭발하는 날은 먹기 전에 땀부터 빼면 진정돼요.','잠잠하다':'식욕이 잠잠한 날, 운동하기 딱 좋아요.'};
+const THEMES=[
+ {k:'default',n:'기본 (따뜻한 레드)',d:'따뜻한 흰 바탕에 토마토 레드',c1:'#fffaf5',c2:'#e0503a',p:{bg:'#fffaf5',card:'#ffffff',line:'#efe3d9',dot:'#e0503a'}},
+ {k:'butter',n:'화이트 & 연노랑',d:'깨끗한 흰 바탕에 연한 버터 노랑',c1:'#ffffff',c2:'#f7d456',p:{bg:'#fffef7',card:'#ffffff',line:'#f1e8c8',dot:'#dca71c'}},
+ {k:'sage',n:'연두 & 화이트',d:'싱그러운 연두와 흰 바탕',c1:'#9bd17b',c2:'#ffffff',p:{bg:'#f5fbf3',card:'#ffffff',line:'#dcecd9',dot:'#38803f'}},
+ {k:'pinkbrown',n:'파스텔핑크 & 브라운',d:'파스텔 핑크에 따뜻한 코코아 브라운',c1:'#f3a8bb',c2:'#8d5b4c',p:{bg:'#fff5f7',card:'#ffffff',line:'#f2d8de',dot:'#8d5b4c'}}
+];
+const themeName=k=>(THEMES.find(t=>t.k===k)||THEMES[0]).n;
+function applyTheme(k){
+  const t=THEMES.some(x=>x.k===k)?k:'default';
+  document.documentElement.dataset.cTheme=t;
+  S.settings.theme=t;
+}
 
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -293,12 +342,13 @@ const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const ym=s=>s.slice(0,7);
 const WD='일월화수목금토';
 
-let S={settings:{why:'',wishes:[],goalW:'',goalD:'',tone:'다정한 친구',slots:['아침','점심','저녁','간식'],pref:''},months:{},picks:[]};
+let S={settings:{why:'',wishes:[],goalW:'',goalD:'',tone:'다정한 친구',slots:['아침','점심','저녁','간식'],pref:'',theme:'default'},months:{},picks:[]};
 let cur=ds(new Date()),curM=ym(cur),catF='';
 
 /* ---- storage ---- */
 const LK='diet2027';
 try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)S=Object.assign(S,v)}catch(e){}
+applyTheme(S.settings.theme);
 function save(key){
   const now=Date.now();if(key==='settings')S.settings.updatedAt=now;else if(key.startsWith('m-')&&S.months[key.slice(2)])S.months[key.slice(2)].updatedAt=now;
   try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
@@ -473,6 +523,7 @@ function sets(){
   const g=S.settings;$('#sWhy').value=g.why||'';$('#sWish').value=(g.wishes||[]).join('\n');$('#sGoalW').value=g.goalW||'';$('#sGoalD').value=g.goalD||'';
   $('#sSlots').value=g.slots.join(', ');$('#sHeight').value=g.height||'';$('#sCurW').value=g.curW||'';wlog();$('#sPref').value=g.pref||'';
   chips($('#v-set [data-k=tone]'),'tone',g.tone,v=>{if(v){readSets();g.tone=v;save('settings');sets()}});
+  $('#setThemeNow').textContent='지금 테마: '+themeName(g.theme);
   $('#sync').textContent='✓ 작성한 기록은 이 기기(브라우저)에 자동 저장돼요. 같은 브라우저로 열면 계속 이어서 볼 수 있어요.';
 }
 function readSets(){const g=S.settings;g.why=$('#sWhy').value.trim();g.wishes=$('#sWish').value.split('\n').map(s=>s.trim()).filter(Boolean);g.goalW=$('#sGoalW').value;g.goalD=$('#sGoalD').value;
@@ -520,9 +571,20 @@ $('#wAdd').onclick=()=>{const m=$('#wM').value,w=parseFloat($('#wKg').value);if(
 $('#wList').onclick=e=>{const b=e.target.closest('[data-wi]');if(b){S.settings.wlog=(S.settings.wlog||[]).filter(x=>x.m!==b.dataset.wi);save('settings');wlog()}};
 $('#sExport').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('기록을 복사했어요')}catch(e){toast('복사하지 못했어요')}};
 
+/* ---- 테마 ---- */
+function themes(){
+  const cur=S.settings.theme||'default';
+  $('#thList').innerHTML=THEMES.map(t=>`<button type="button" class="theme" data-th="${t.k}" aria-pressed="${t.k===cur}"><span class="sw"><i style="background:${t.c1}"></i><i style="background:${t.c2}"></i></span><span class="thTxt"><b>${t.n}</b><span>${t.d}</span></span>${t.k===cur?'<span class="thOn">적용 중</span>':''}<span class="prev" style="background:${t.p.bg};border-color:${t.p.line}"><i style="background:${t.p.card};border:1px solid ${t.p.line}"></i><i style="background:${t.p.line}"></i><i style="background:${t.p.dot}"></i></span></button>`).join('');
+  $$('#thList .theme').forEach(b=>{b.onclick=()=>{
+    if(S.settings.theme===b.dataset.th){toast('이미 이 테마예요')}
+    else{applyTheme(b.dataset.th);save('settings');toast('테마를 바꿨어요')}
+    themes();
+  }});
+}
+
 function render(){
   const t=$('.tabs [aria-selected=true]').dataset.t;
-  ({today,eat,month,stats,set:sets})[t]();
+  ({today,eat,month,stats,themes,set:sets})[t]();
 }
 render();
 
